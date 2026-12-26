@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خذها مجاناً - طرطوس</title>
+    <style>
+        :root {
+            --primary: #0f766e;
+            --primary-dark: #115e59;
+            --accent: #f59e0b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --danger: #dc2626;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+        .header-inner {
+            max-width: 1150px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .logo span {
+            font-size: 0.9rem;
+            font-weight: 400;
+            opacity: 0.9;
+            margin-right: 0.4rem;
+        }
+
+        .notice-bar {
+            background: #fef3c7;
+            color: #78350f;
+            border-bottom: 1px solid #fde68a;
+            padding: 0.6rem 1rem;
+            text-align: center;
+            font-size: 0.88rem;
+            display: none;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #111827;
+            border: none;
+            padding: 0.65rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: white; color: var(--text); border: 1px solid var(--border); }
+        .btn-wa { background: #16a34a; color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+
+        .container {
+            max-width: 1150px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        .profile-banner {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .profile-info h2 { color: var(--primary); margin-bottom: 0.25rem; }
+        .profile-info p { color: var(--muted); font-size: 0.95rem; }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 700px) {
+            .filters { grid-template-columns: 1fr; }
+        }
+
+        .filters input, .filters select {
+            padding: 0.7rem 0.9rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: white;
+            outline: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+
+        .badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #0f766e;
+            color: white;
+            padding: 0.25rem 0.65rem;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge.taken { background: #64748b; }
+
+        .card-body {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .card-tags {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            background: #f0fdfa;
+            color: var(--primary-dark);
+            padding: 0.15rem 0.55rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .card-title { font-size: 1.1rem; }
+        .card-desc { font-size: 0.9rem; color: var(--muted); flex: 1; }
+
+        .publisher-link {
+            color: var(--primary);
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 0.9rem;
+        }
+
+        .card-meta {
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+            padding-top: 0.6rem;
+            margin-top: 0.3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            margin-top: 0.6rem;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            z-index: 200;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 { color: var(--primary); margin-bottom: 1rem; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+        }
+
+        @media (max-width: 500px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+
+        .form-group { margin-bottom: 0.85rem; }
+        .form-group label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 0.25rem; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.92rem;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem 1rem;
+            background: white;
+            border-radius: 12px;
+            color: var(--muted);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="notice-bar" id="offlineNotice">
+    وضع المعاينة المحلي نشط حالياً (لم تُضَف مفاتيح Supabase بعد). لإظهار المنشورات لجميع سكان طرطوس، ضع مفاتيح مشروعك في الكود.
+</div>
+
+<header>
+    <div class="header-inner">
+        <div class="logo" onclick="showAllItems()">🤝 خذها مجاناً <span>| طرطوس</span></div>
+        <button class="btn" onclick="openModal()">+ أضف غرضاً مجاناً</button>
+    </div>
+</header>
+
+<div class="container">
+    <div class="profile-banner" id="profileBanner" style="display: none;">
+        <div class="profile-info">
+            <h2 id="profileName"></h2>
+            <p id="profileStats"></p>
+        </div>
+        <button class="btn btn-outline" onclick="showAllItems()">← العودة لكل الأغراض</button>
+    </div>
+
+    <div class="filters">
+        <input type="text" id="searchInput" placeholder="ابحث عن غرض، وصف، أو اسم ناشر..." oninput="renderItems()">
+        <select id="categoryFilter" onchange="renderItems()">
+            <option value="all">كل التصنيفات</option>
+            <option value="أثاث ومفروشات">أثاث ومفروشات</option>
+            <option value="إلكترونيات وكهربائيات">إلكترونيات وكهربائيات</option>
+            <option value="ملابس وأحذية">ملابس وأحذية</option>
+            <option value="كتب وقرطاسية">كتب وقرطاسية</option>
+            <option value="أدوات منزلية ومطبخ">أدوات منزلية ومطبخ</option>
+            <option value="مستلزمات أطفال وألعاب">مستلزمات أطفال وألعاب</option>
+            <option value="أدوات وصيانة">أدوات وصيانة</option>
+            <option value="أخرى">أخرى</option>
+        </select>
+        <select id="areaFilter" onchange="renderItems()">
+            <option value="all">كل مناطق طرطوس</option>
+            <option value="طرطوس المدينة">طرطوس المدينة</option>
+            <option value="بانياس">بانياس</option>
+            <option value="صافيتا">صافيتا</option>
+            <option value="الدريكيش">الدريكيش</option>
+            <option value="الشيخ بدر">الشيخ بدر</option>
+            <option value="القدموس">القدموس</option>
+            <option value="مشتى الحلو">مشتى الحلو</option>
+            <option value="ريف طرطوس">ريف طرطوس</option>
+        </select>
+    </div>
+
+    <div class="grid" id="itemsGrid"></div>
+</div>
+
+<footer>
+    منصة «خذها مجاناً - طرطوس» | التواصل مباشر عبر الهاتف أو واتساب بدون تعليقات.
+</footer>
+
+<div class="modal-overlay" id="itemModal">
+    <div class="modal">
+        <h2>نشر غرض مجاني في طرطوس</h2>
+        <form id="itemForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>اسمك / هويتك *</label>
+                    <input type="text" id="publisher" required placeholder="اكتب اسمك الكامل">
+                </div>
+                <div class="form-group">
+                    <label>رقم التواصل (اتصال / واتساب) *</label>
+                    <input type="text" id="contact" required placeholder="09XXXXXXXX">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>عنوان الغرض *</label>
+                <input type="text" id="title" required placeholder="مثال: طاولة خشبية بحالة ممتازة">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>التصنيف *</label>
+                    <select id="category" required>
+                        <option value="أثاث ومفروشات">أثاث ومفروشات</option>
+                        <option value="إلكترونيات وكهربائيات">إلكترونيات وكهربائيات</option>
+                        <option value="ملابس وأحذية">ملابس وأحذية</option>
+                        <option value="كتب وقرطاسية">كتب وقرطاسية</option>
+                        <option value="أدوات منزلية ومطبخ">أدوات منزلية ومطبخ</option>
+                        <option value="مستلزمات أطفال وألعاب">مستلزمات أطفال وألعاب</option>
+                        <option value="أدوات وصيانة">أدوات وصيانة</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>حالة الغرض *</label>
+                    <select id="condition" required>
+                        <option value="جديد">جديد</option>
+                        <option value="مستعمل - بحالة ممتازة">مستعمل - بحالة ممتازة</option>
+                        <option value="مستعمل - بحالة جيدة">مستعمل - بحالة جيدة</option>
+                        <option value="يحتاج صيانة بسيطة">يحتاج صيانة بسيطة</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>المنطقة *</label>
+                    <select id="area" required>
+                        <option value="طرطوس المدينة">طرطوس المدينة</option>
+                        <option value="بانياس">بانياس</option>
+                        <option value="صافيتا">صافيتا</option>
+                        <option value="الدريكيش">الدريكيش</option>
+                        <option value="الشيخ بدر">الشيخ بدر</option>
+                        <option value="القدموس">القدموس</option>
+                        <option value="مشتى الحلو">مشتى الحلو</option>
+                        <option value="ريف طرطوس">ريف طرطوس</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>الحي / الشارع</label>
+                    <input type="text" id="street" placeholder="مثال: الكورنيش أو شارع الثورة">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>وصف كامل للغرض *</label>
+                <textarea id="description" rows="3" required placeholder="المقاسات، الحالة، مكان وموعد التسليم..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>صورة الغرض (اختياري)</label>
+                <input type="file" id="imageInput" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label>كلمة سر لإدارة الغرض لاحقاً (للحذف أو تغيير الحالة) *</label>
+                <input type="password" id="secretPin" required placeholder="مثال: 1234 أو كلمة تسهل عليك تذكرها">
+            </div>
+            <div style="display:flex; gap:0.7rem; justify-content:flex-end; margin-top:1rem;">
+                <button type="button" class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+                <button type="submit" class="btn btn-primary">نشر الآن</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    const isCloudReady = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+    const db = isCloudReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    if (!isCloudReady) {
+        document.getElementById('offlineNotice').style.display = 'block';
+    }
+
+    let items = [];
+    let selectedPublisher = null;
+
+    async function loadItems() {
+        if (isCloudReady) {
+            const { data, error } = await db
+                .from('items')
+                .select('*')
+                .order('created_at', { ascending: false });
+            if (!error && data) items = data;
+        } else {
+            items = JSON.parse(localStorage.getItem('tartusFreeItems')) || [];
+        }
+        renderItems();
+    }
+
+    function openModal() {
+        document.getElementById('publisher').value = localStorage.getItem('lastPublisher') || '';
+        document.getElementById('contact').value = localStorage.getItem('lastContact') || '';
+        document.getElementById('itemModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('itemModal').classList.remove('active');
+        document.getElementById('itemForm').reset();
+    }
+
+    function openPublisherProfile(name) {
+        selectedPublisher = name;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderItems();
+    }
+
+    function showAllItems() {
+        selectedPublisher = null;
+        renderItems();
+    }
+
+    function makeWhatsAppLink(phone, title) {
+        let cleaned = (phone || '').replace(/\D/g, '');
+        if (cleaned.startsWith('09')) cleaned = '963' + cleaned.slice(1);
+        const msg = encodeURIComponent(`مرحباً، بخصوص الغرض المجاني: "${title}" على خذها مجاناً - طرطوس.`);
+        return `https://wa.me/${cleaned}?text=${msg}`;
+    }
+
+    function renderItems() {
+        const grid = document.getElementById('itemsGrid');
+        const banner = document.getElementById('profileBanner');
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const cat = document.getElementById('categoryFilter').value;
+        const area = document.getElementById('areaFilter').value;
+
+        let filtered = items;
+        if (selectedPublisher) {
+            filtered = items.filter(i => i.publisher === selectedPublisher);
+            banner.style.display = 'flex';
+            document.getElementById('profileName').textContent = `صفحة الناشر: ${selectedPublisher}`;
+            const activeCount = filtered.filter(i => !i.taken).length;
+            document.getElementById('profileStats').textContent = `إجمالي المنشورات: ${filtered.length} | المتاح حالياً: ${activeCount}`;
+        } else {
+            banner.style.display = 'none';
+            filtered = items.filter(item => {
+                const text = `${item.title} ${item.description} ${item.publisher} ${item.street || ''}`.toLowerCase();
+                return text.includes(search) &&
+                       (cat === 'all' || item.category === cat) &&
+                       (area === 'all' || item.area === area);
+            });
+        }
+
+        if (!filtered.length) {
+            grid.innerHTML = `<div class="empty-state">لا توجد أغراض منشورة حالياً في طرطوس.</div>`;
+            return;
+        }
+
+        grid.innerHTML = filtered.map(item => `
+            <div class="card">
+                <span class="badge ${item.taken ? 'taken' : ''}">${item.taken ? 'تم التسليم' : 'متاح مجاناً'}</span>
+                ${item.image_url ? `<img src="${item.image_url}" alt="${item.title}">` : ''}
+                <div class="card-body">
+                    <div class="card-tags">
+                        <span class="tag">${item.category}</span>
+                        <span class="tag">${item.condition}</span>
+                    </div>
+                    <h3 class="card-title">${item.title}</h3>
+                    <p class="card-desc">${item.description}</p>
+                    <div class="card-meta">
+                        <div>👤 <strong>الناشر:</strong>
+                            <button class="publisher-link" onclick="openPublisherProfile('${String(item.publisher).replace(/'/g, "\\'")}')">
+                                ${item.publisher}
+                            </button>
+                        </div>
+                        <div>📍 <strong>الموقع:</strong> ${item.area}${item.street ? ' - ' + item.street : ''}</div>
+                        <div>📞 <strong>التواصل:</strong> ${item.contact}</div>
+                    </div>
+                    <div class="card-actions">
+                        <a class="btn btn-wa btn-sm" href="${makeWhatsAppLink(item.contact, item.title)}" target="_blank">واتساب</a>
+                        <a class="btn btn-primary btn-sm" href="tel:${item.contact}">اتصال</a>
+                        <button class="btn btn-outline btn-sm" onclick="toggleStatus('${item.id}')">${item.taken ? 'متاح مجدداً' : 'تم التسليم'}</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteItem('${item.id}')">حذف</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function uploadImageIfNeeded(file) {
+        if (!file) return null;
+        if (!isCloudReady) {
+            return await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = ev => resolve(ev.target.result);
+                reader.readAsDataURL(file);
+            });
+        }
+        const path = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+        const { error } = await db.sto
