@@ -37,7 +37,7 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
         }
 
         .header-inner {
@@ -54,6 +54,9 @@
             font-size: 1.4rem;
             font-weight: 700;
             cursor: pointer;
+            background: none;
+            border: none;
+            color: inherit;
         }
 
         .logo span {
@@ -85,6 +88,7 @@
             text-decoration: none;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 0.4rem;
         }
 
@@ -106,13 +110,14 @@
             padding: 1.5rem;
             margin-bottom: 1.5rem;
             border: 1px solid var(--border);
-            display: flex;
+            display: none;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 1rem;
         }
 
+        .profile-banner.active { display: flex; }
         .profile-info h2 { color: var(--primary); margin-bottom: 0.25rem; }
         .profile-info p { color: var(--muted); font-size: 0.95rem; }
 
@@ -197,7 +202,7 @@
         }
 
         .card-title { font-size: 1.1rem; }
-        .card-desc { font-size: 0.9rem; color: var(--muted); flex: 1; }
+        .card-desc { font-size: 0.9rem; color: var(--muted); flex: 1; white-space: pre-line; }
 
         .publisher-link {
             color: var(--primary);
@@ -279,6 +284,7 @@
             background: white;
             border-radius: 12px;
             color: var(--muted);
+            border: 1px solid var(--border);
         }
 
         footer {
@@ -292,28 +298,28 @@
 <body>
 
 <div class="notice-bar" id="offlineNotice">
-    وضع المعاينة المحلي نشط حالياً (لم تتصل بـ Supabase بعد). لإظهار المنشورات لجميع سكان طرطوس، ضع مفاتيح مشروعك في الكود.
+    وضع المعاينة المحلي نشط حالياً (لم تُضَف مفاتيح Supabase بعد). لإظهار المنشورات لجميع سكان طرطوس، ضع مفاتيح مشروعك في الكود.
 </div>
 
 <header>
     <div class="header-inner">
-        <div class="logo" onclick="showAllItems()">🤝 خذها مجاناً <span>| طرطوس</span></div>
-        <button type="button" class="btn" id="openAddBtn">+ أضف غرضاً مجاناً</button>
+        <button type="button" class="logo" id="logoBtn">🤝 خذها مجاناً <span>| طرطوس</span></button>
+        <button type="button" class="btn" id="openAddBtn" onclick="openModal()">+ أضف غرضاً مجاناً</button>
     </div>
 </header>
 
 <div class="container">
-    <div class="profile-banner" id="profileBanner" style="display: none;">
+    <div class="profile-banner" id="profileBanner">
         <div class="profile-info">
             <h2 id="profileName"></h2>
             <p id="profileStats"></p>
         </div>
-        <button type="button" class="btn btn-outline" onclick="showAllItems()">← العودة لكل الأغراض</button>
+        <button type="button" class="btn btn-outline" id="backAllBtn">← العودة لكل الأغراض</button>
     </div>
 
     <div class="filters">
-        <input type="text" id="searchInput" placeholder="ابحث عن غرض، وصف، أو اسم ناشر..." oninput="renderItems()">
-        <select id="categoryFilter" onchange="renderItems()">
+        <input type="text" id="searchInput" placeholder="ابحث عن غرض، وصف، أو اسم ناشر...">
+        <select id="categoryFilter">
             <option value="all">كل التصنيفات</option>
             <option value="أثاث ومفروشات">أثاث ومفروشات</option>
             <option value="إلكترونيات وكهربائيات">إلكترونيات وكهربائيات</option>
@@ -324,7 +330,7 @@
             <option value="أدوات وصيانة">أدوات وصيانة</option>
             <option value="أخرى">أخرى</option>
         </select>
-        <select id="areaFilter" onchange="renderItems()">
+        <select id="areaFilter">
             <option value="all">كل مناطق طرطوس</option>
             <option value="طرطوس المدينة">طرطوس المدينة</option>
             <option value="بانياس">بانياس</option>
@@ -344,27 +350,27 @@
     منصة «خذها مجاناً - طرطوس» | التواصل مباشر عبر الهاتف أو واتساب بدون تعليقات.
 </footer>
 
-<div class="modal-overlay" id="itemModal">
+<div class="modal-overlay" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
-        <h2>نشر غرض مجاني في طرطوس</h2>
+        <h2 id="modalTitle">نشر غرض مجاني في طرطوس</h2>
         <form id="itemForm">
             <div class="form-row">
                 <div class="form-group">
-                    <label>اسمك / هويتك *</label>
+                    <label for="publisher">اسمك / هويتك *</label>
                     <input type="text" id="publisher" required placeholder="اكتب اسمك الكامل">
                 </div>
                 <div class="form-group">
-                    <label>رقم التواصل (اتصال / واتساب) *</label>
+                    <label for="contact">رقم التواصل (اتصال / واتساب) *</label>
                     <input type="text" id="contact" required placeholder="09XXXXXXXX">
                 </div>
             </div>
             <div class="form-group">
-                <label>عنوان الغرض *</label>
+                <label for="title">عنوان الغرض *</label>
                 <input type="text" id="title" required placeholder="مثال: طاولة خشبية بحالة ممتازة">
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>التصنيف *</label>
+                    <label for="category">التصنيف *</label>
                     <select id="category" required>
                         <option value="أثاث ومفروشات">أثاث ومفروشات</option>
                         <option value="إلكترونيات وكهربائيات">إلكترونيات وكهربائيات</option>
@@ -377,7 +383,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>حالة الغرض *</label>
+                    <label for="condition">حالة الغرض *</label>
                     <select id="condition" required>
                         <option value="جديد">جديد</option>
                         <option value="مستعمل - بحالة ممتازة">مستعمل - بحالة ممتازة</option>
@@ -388,7 +394,7 @@
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>المنطقة *</label>
+                    <label for="area">المنطقة *</label>
                     <select id="area" required>
                         <option value="طرطوس المدينة">طرطوس المدينة</option>
                         <option value="بانياس">بانياس</option>
@@ -401,75 +407,78 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>الحي / الشارع</label>
+                    <label for="street">الحي / الشارع</label>
                     <input type="text" id="street" placeholder="مثال: الكورنيش أو شارع الثورة">
                 </div>
             </div>
             <div class="form-group">
-                <label>وصف كامل للغرض *</label>
+                <label for="description">وصف كامل للغرض *</label>
                 <textarea id="description" rows="3" required placeholder="المقاسات، الحالة، مكان وموعد التسليم..."></textarea>
             </div>
             <div class="form-group">
-                <label>صورة الغرض (اختياري)</label>
+                <label for="imageInput">صورة الغرض (اختياري)</label>
                 <input type="file" id="imageInput" accept="image/*">
             </div>
             <div class="form-group">
-                <label>كلمة سر لإدارة الغرض لاحقاً (للحذف أو تغيير الحالة) *</label>
+                <label for="secretPin">كلمة سر لإدارة الغرض لاحقاً (للحذف أو تغيير الحالة) *</label>
                 <input type="password" id="secretPin" required placeholder="مثال: 1234 أو كلمة تسهل عليك تذكرها">
             </div>
             <div style="display:flex; gap:0.7rem; justify-content:flex-end; margin-top:1rem;">
                 <button type="button" class="btn btn-outline" id="cancelModalBtn">إلغاء</button>
-                <button type="submit" class="btn btn-primary">نشر الآن</button>
+                <button type="submit" class="btn btn-primary" id="submitBtn">نشر الآن</button>
             </div>
         </form>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
     const SUPABASE_URL = "YOUR_SUPABASE_URL";
     const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const STORAGE_KEY = "tartusFreeItems_v1";
 
-    let db = null;
-    let isCloudReady = false;
+    const cleanUrl = String(SUPABASE_URL || "").trim().replace(/\/+$/, "");
+    const cleanKey = String(SUPABASE_ANON_KEY || "").trim();
+    const hasCloudConfig =
+        cleanUrl.startsWith("https://") &&
+        !cleanUrl.includes("YOUR_SUPABASE_URL") &&
+        cleanKey.length > 20 &&
+        !cleanKey.includes("YOUR_SUPABASE_ANON_KEY");
+
     let items = [];
     let selectedPublisher = null;
 
-    function initSupabase() {
-        try {
-            if (
-                window.supabase &&
-                typeof window.supabase.createClient === 'function' &&
-                SUPABASE_URL && !SUPABASE_URL.startsWith("YOUR_") &&
-                SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith("YOUR_")
-            ) {
-                db = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
-                isCloudReady = true;
-            }
-        } catch (e) {
-            console.error("Supabase init error:", e);
-            isCloudReady = false;
-        }
-        document.getElementById('offlineNotice').style.display = isCloudReady ? 'none' : 'block';
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function readLocalStorage(key) {
+        try { return localStorage.getItem(key) || ""; } catch (_) { return ""; }
+    }
+
+    function writeLocalStorage(key, value) {
+        try { localStorage.setItem(key, value); } catch (_) {}
     }
 
     function openModal() {
-        try {
-            document.getElementById('publisher').value = localStorage.getItem('lastPublisher') || '';
-            document.getElementById('contact').value = localStorage.getItem('lastContact') || '';
-        } catch (e) {}
-        document.getElementById('itemModal').classList.add('active');
+        const modal = document.getElementById("itemModal");
+        if (!modal) return;
+        const pubEl = document.getElementById("publisher");
+        const conEl = document.getElementById("contact");
+        if (pubEl && !pubEl.value) pubEl.value = readLocalStorage("lastPublisher");
+        if (conEl && !conEl.value) conEl.value = readLocalStorage("lastContact");
+        modal.classList.add("active");
     }
 
     function closeModal() {
-        document.getElementById('itemModal').classList.remove('active');
-        document.getElementById('itemForm').reset();
-    }
-
-    function openPublisherProfile(name) {
-        selectedPublisher = name;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        renderItems();
+        const modal = document.getElementById("itemModal");
+        const form = document.getElementById("itemForm");
+        if (modal) modal.classList.remove("active");
+        if (form) form.reset();
     }
 
     function showAllItems() {
@@ -478,41 +487,90 @@
     }
 
     function makeWhatsAppLink(phone, title) {
-        let cleaned = (phone || '').replace(/\D/g, '');
-        if (cleaned.startsWith('09')) cleaned = '963' + cleaned.slice(1);
+        let cleaned = String(phone || "").replace(/\D/g, "");
+        if (cleaned.startsWith("09")) cleaned = "963" + cleaned.slice(1);
         const msg = encodeURIComponent(`مرحباً، بخصوص الغرض المجاني: "${title}" على خذها مجاناً - طرطوس.`);
         return `https://wa.me/${cleaned}?text=${msg}`;
     }
 
-    function escapeHtml(str) {
-        return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+    function makeTelHref(phone) {
+        const cleaned = String(phone || "").replace(/[^\d+]/g, "");
+        return `tel:${cleaned}`;
+    }
+
+    async function sbRequest(path, options = {}) {
+        const res = await fetch(`${cleanUrl}/rest/v1/${path}`, {
+            ...options,
+            headers: {
+                apikey: cleanKey,
+                Authorization: `Bearer ${cleanKey}`,
+                "Content-Type": "application/json",
+                Prefer: "return=representation",
+                ...(options.headers || {})
+            }
+        });
+        if (!res.ok) {
+            const txt = await res.text();
+            throw new Error(txt || `HTTP ${res.status}`);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    async function loadItems() {
+        const notice = document.getElementById("offlineNotice");
+        if (notice) notice.style.display = hasCloudConfig ? "none" : "block";
+
+        if (hasCloudConfig) {
+            try {
+                const data = await sbRequest("items?select=*&order=created_at.desc");
+                if (Array.isArray(data)) {
+                    items = data;
+                    renderItems();
+                    return;
+                }
+            } catch (err) {
+                console.error("Supabase load error:", err);
+                if (notice) {
+                    notice.style.display = "block";
+                    notice.textContent = "تعذر الاتصال بقاعدة البيانات حالياً؛ يتم عرض النسخة المحلية مؤقتاً.";
+                }
+            }
+        }
+
+        try {
+            const raw = readLocalStorage(STORAGE_KEY);
+            items = raw ? JSON.parse(raw) : [];
+        } catch (_) {
+            items = [];
+        }
+        renderItems();
     }
 
     function renderItems() {
-        const grid = document.getElementById('itemsGrid');
-        const banner = document.getElementById('profileBanner');
-        const search = (document.getElementById('searchInput').value || '').toLowerCase();
-        const cat = document.getElementById('categoryFilter').value;
-        const area = document.getElementById('areaFilter').value;
+        const grid = document.getElementById("itemsGrid");
+        const banner = document.getElementById("profileBanner");
+        if (!grid || !banner) return;
+
+        const search = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+        const cat = document.getElementById("categoryFilter").value;
+        const area = document.getElementById("areaFilter").value;
 
         let filtered = items;
         if (selectedPublisher) {
             filtered = items.filter(i => i.publisher === selectedPublisher);
-            banner.style.display = 'flex';
-            document.getElementById('profileName').textContent = `صفحة الناشر: ${selectedPublisher}`;
             const activeCount = filtered.filter(i => !i.taken).length;
-            document.getElementById('profileStats').textContent = `إجمالي المنشورات: ${filtered.length} | المتاح حالياً: ${activeCount}`;
+            document.getElementById("profileName").textContent = `صفحة الناشر: ${selectedPublisher}`;
+            document.getElementById("profileStats").textContent =
+                `إجمالي المنشورات: ${filtered.length} | المتاح حالياً: ${activeCount}`;
+            banner.classList.add("active");
         } else {
-            banner.style.display = 'none';
+            banner.classList.remove("active");
             filtered = items.filter(item => {
-                const text = `${item.title} ${item.description} ${item.publisher} ${item.street || ''}`.toLowerCase();
+                const text = `${item.title || ""} ${item.description || ""} ${item.publisher || ""} ${item.street || ""}`.toLowerCase();
                 return text.includes(search) &&
-                       (cat === 'all' || item.category === cat) &&
-                       (area === 'all' || item.area === area);
+                    (cat === "all" || item.category === cat) &&
+                    (area === "all" || item.area === area);
             });
         }
 
@@ -521,28 +579,217 @@
             return;
         }
 
-        grid.innerHTML = filtered.map(item => `
-            <div class="card">
-                <span class="badge ${item.taken ? 'taken' : ''}">${item.taken ? 'تم التسليم' : 'متاح مجاناً'}</span>
-                ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}">` : ''}
-                <div class="card-body">
-                    <div class="card-tags">
-                        <span class="tag">${escapeHtml(item.category)}</span>
-                        <span class="tag">${escapeHtml(item.condition)}</span>
-                    </div>
-                    <h3 class="card-title">${escapeHtml(item.title)}</h3>
-                    <p class="card-desc">${escapeHtml(item.description)}</p>
-                    <div class="card-meta">
-                        <div>👤 <strong>الناشر:</strong>
-                            <button type="button" class="publisher-link" onclick="openPublisherProfile('${String(item.publisher || '').replace(/'/g, "\\'")}')">
-                                ${escapeHtml(item.publisher)}
-                            </button>
+        grid.innerHTML = filtered.map(item => {
+            const id = escapeHtml(item.id);
+            const imgHtml = item.image_url
+                ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" loading="lazy">`
+                : "";
+            const streetHtml = item.street ? ` - ${escapeHtml(item.street)}` : "";
+
+            return `
+                <article class="card" data-id="${id}">
+                    <span class="badge ${item.taken ? "taken" : ""}">${item.taken ? "تم التسليم" : "متاح مجاناً"}</span>
+                    ${imgHtml}
+                    <div class="card-body">
+                        <div class="card-tags">
+                            <span class="tag">${escapeHtml(item.category)}</span>
+                            <span class="tag">${escapeHtml(item.condition)}</span>
                         </div>
-                        <div>📍 <strong>الموقع:</strong> ${escapeHtml(item.area)}${item.street ? ' - ' + escapeHtml(item.street) : ''}</div>
-                        <div>📞 <strong>التواصل:</strong> ${escapeHtml(item.contact)}</div>
+                        <h3 class="card-title">${escapeHtml(item.title)}</h3>
+                        <p class="card-desc">${escapeHtml(item.description)}</p>
+                        <div class="card-meta">
+                            <div>👤 <strong>الناشر:</strong>
+                                <button type="button" class="publisher-link" data-action="profile" data-publisher="${escapeHtml(item.publisher)}">
+                                    ${escapeHtml(item.publisher)}
+                                </button>
+                            </div>
+                            <div>📍 <strong>الموقع:</strong> ${escapeHtml(item.area)}${streetHtml}</div>
+                            <div>📞 <strong>التواصل:</strong> ${escapeHtml(item.contact)}</div>
+                        </div>
+                        <div class="card-actions">
+                            <a class="btn btn-wa btn-sm" href="${makeWhatsAppLink(item.contact, item.title)}" target="_blank" rel="noopener noreferrer">واتساب</a>
+                            <a class="btn btn-primary btn-sm" href="${makeTelHref(item.contact)}">اتصال</a>
+                            <button type="button" class="btn btn-outline btn-sm" data-action="toggle" data-id="${id}">
+                                ${item.taken ? "متاح مجدداً" : "تم التسليم"}
+                            </button>
+                            <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${id}">حذف</button>
+                        </div>
                     </div>
-                    <div class="card-actions">
-                        <a class="btn btn-wa btn-sm" href="${makeWhatsAppLink(item.contact, item.title)}" target="_blank" rel="noopener">واتساب</a>
-                        <a class="btn btn-primary btn-sm" href="tel:${escapeHtml(item.contact)}">اتصال</a>
-                        <button type="button" class="btn btn-outline btn-sm" onclick="toggleStatus('${item.id}')">${item.taken ? 'متاح مجدداً' : 'تم التسليم'}</button>
-                        <button type="button" class="btn btn-danger btn-sm" onclick="dele
+                </article>
+            `;
+        }).join("");
+    }
+
+    async function uploadImageIfNeeded(file) {
+        if (!file) return null;
+
+        if (!hasCloudConfig) {
+            return await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = ev => resolve(ev.target.result);
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${Date.now()}-${safeName}`;
+        const res = await fetch(`${cleanUrl}/storage/v1/object/item-images/${encodeURIComponent(path)}`, {
+            method: "POST",
+            headers: {
+                apikey: cleanKey,
+                Authorization: `Bearer ${cleanKey}`,
+                "Content-Type": file.type || "application/octet-stream",
+                "x-upsert": "true"
+            },
+            body: file
+        });
+
+        if (!res.ok) return null;
+        return `${cleanUrl}/storage/v1/object/public/item-images/${encodeURIComponent(path)}`;
+    }
+
+    async function handleToggleStatus(id) {
+        const current = items.find(i => String(i.id) === String(id));
+        if (!current) return;
+
+        const entered = prompt("أدخل كلمة السر الخاصة بهذا الغرض لتغيير حالته:");
+        if (entered === null) return;
+        if (entered.trim() !== String(current.secret_pin || "")) {
+            alert("كلمة السر غير صحيحة!");
+            return;
+        }
+
+        const nextTaken = !current.taken;
+        if (hasCloudConfig) {
+            try {
+                await sbRequest(`items?id=eq.${encodeURIComponent(id)}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ taken: nextTaken })
+                });
+                await loadItems();
+                return;
+            } catch (err) {
+                alert("تعذر تحديث الحالة: " + err.message);
+                return;
+            }
+        }
+
+        items = items.map(i => String(i.id) === String(id) ? { ...i, taken: nextTaken } : i);
+        writeLocalStorage(STORAGE_KEY, JSON.stringify(items));
+        renderItems();
+    }
+
+    async function handleDeleteItem(id) {
+        const current = items.find(i => String(i.id) === String(id));
+        if (!current) return;
+
+        const entered = prompt("أدخل كلمة السر الخاصة بهذا الغرض لحذفه:");
+        if (entered === null) return;
+        if (entered.trim() !== String(current.secret_pin || "")) {
+            alert("كلمة السر غير صحيحة!");
+            return;
+        }
+
+        if (hasCloudConfig) {
+            try {
+                await sbRequest(`items?id=eq.${encodeURIComponent(id)}`, {
+                    method: "DELETE"
+                });
+                await loadItems();
+                return;
+            } catch (err) {
+                alert("تعذر الحذف: " + err.message);
+                return;
+            }
+        }
+
+        items = items.filter(i => String(i.id) !== String(id));
+        writeLocalStorage(STORAGE_KEY, JSON.stringify(items));
+        renderItems();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("logoBtn")?.addEventListener("click", showAllItems);
+        document.getElementById("backAllBtn")?.addEventListener("click", showAllItems);
+        document.getElementById("openAddBtn")?.addEventListener("click", openModal);
+        document.getElementById("cancelModalBtn")?.addEventListener("click", closeModal);
+
+        document.getElementById("itemModal")?.addEventListener("click", e => {
+            if (e.target === e.currentTarget) closeModal();
+        });
+
+        document.getElementById("searchInput")?.addEventListener("input", renderItems);
+        document.getElementById("categoryFilter")?.addEventListener("change", renderItems);
+        document.getElementById("areaFilter")?.addEventListener("change", renderItems);
+
+        document.getElementById("itemsGrid")?.addEventListener("click", e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const action = btn.getAttribute("data-action");
+            if (action === "profile") {
+                selectedPublisher = btn.getAttribute("data-publisher") || null;
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                renderItems();
+            } else if (action === "toggle") {
+                handleToggleStatus(btn.getAttribute("data-id"));
+            } else if (action === "delete") {
+                handleDeleteItem(btn.getAttribute("data-id"));
+            }
+        });
+
+        document.getElementById("itemForm")?.addEventListener("submit", async e => {
+            e.preventDefault();
+            const submitBtn = document.getElementById("submitBtn");
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                const publisher = document.getElementById("publisher").value.trim();
+                const contact = document.getElementById("contact").value.trim();
+                writeLocalStorage("lastPublisher", publisher);
+                writeLocalStorage("lastContact", contact);
+
+                const file = document.getElementById("imageInput").files[0];
+                const imageUrl = await uploadImageIfNeeded(file);
+
+                const payload = {
+                    publisher,
+                    contact,
+                    title: document.getElementById("title").value.trim(),
+                    category: document.getElementById("category").value,
+                    condition: document.getElementById("condition").value,
+                    area: document.getElementById("area").value,
+                    street: document.getElementById("street").value.trim(),
+                    description: document.getElementById("description").value.trim(),
+                    image_url: imageUrl,
+                    secret_pin: document.getElementById("secretPin").value.trim(),
+                    taken: false
+                };
+
+                if (hasCloudConfig) {
+                    await sbRequest("items", {
+                        method: "POST",
+                        body: JSON.stringify([payload])
+                    });
+                    await loadItems();
+                } else {
+                    payload.id = String(Date.now());
+                    items.unshift(payload);
+                    writeLocalStorage(STORAGE_KEY, JSON.stringify(items));
+                    renderItems();
+                }
+
+                selectedPublisher = null;
+                closeModal();
+            } catch (err) {
+                alert("تعذر النشر: " + (err && err.message ? err.message : err));
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+
+        loadItems();
+    });
+</script>
+</body>
+</html>
