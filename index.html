@@ -292,13 +292,13 @@
 <body>
 
 <div class="notice-bar" id="offlineNotice">
-    وضع المعاينة المحلي نشط حالياً (لم تُضَف مفاتيح Supabase بعد). لإظهار المنشورات لجميع سكان طرطوس، ضع مفاتيح مشروعك في الكود.
+    وضع المعاينة المحلي نشط حالياً (لم تتصل بـ Supabase بعد). لإظهار المنشورات لجميع سكان طرطوس، ضع مفاتيح مشروعك في الكود.
 </div>
 
 <header>
     <div class="header-inner">
         <div class="logo" onclick="showAllItems()">🤝 خذها مجاناً <span>| طرطوس</span></div>
-        <button class="btn" onclick="openModal()">+ أضف غرضاً مجاناً</button>
+        <button type="button" class="btn" id="openAddBtn">+ أضف غرضاً مجاناً</button>
     </div>
 </header>
 
@@ -308,7 +308,7 @@
             <h2 id="profileName"></h2>
             <p id="profileStats"></p>
         </div>
-        <button class="btn btn-outline" onclick="showAllItems()">← العودة لكل الأغراض</button>
+        <button type="button" class="btn btn-outline" onclick="showAllItems()">← العودة لكل الأغراض</button>
     </div>
 
     <div class="filters">
@@ -418,44 +418,46 @@
                 <input type="password" id="secretPin" required placeholder="مثال: 1234 أو كلمة تسهل عليك تذكرها">
             </div>
             <div style="display:flex; gap:0.7rem; justify-content:flex-end; margin-top:1rem;">
-                <button type="button" class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+                <button type="button" class="btn btn-outline" id="cancelModalBtn">إلغاء</button>
                 <button type="submit" class="btn btn-primary">نشر الآن</button>
             </div>
         </form>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
     const SUPABASE_URL = "YOUR_SUPABASE_URL";
     const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
 
-    const isCloudReady = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
-    const db = isCloudReady ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-    if (!isCloudReady) {
-        document.getElementById('offlineNotice').style.display = 'block';
-    }
-
+    let db = null;
+    let isCloudReady = false;
     let items = [];
     let selectedPublisher = null;
 
-    async function loadItems() {
-        if (isCloudReady) {
-            const { data, error } = await db
-                .from('items')
-                .select('*')
-                .order('created_at', { ascending: false });
-            if (!error && data) items = data;
-        } else {
-            items = JSON.parse(localStorage.getItem('tartusFreeItems')) || [];
+    function initSupabase() {
+        try {
+            if (
+                window.supabase &&
+                typeof window.supabase.createClient === 'function' &&
+                SUPABASE_URL && !SUPABASE_URL.startsWith("YOUR_") &&
+                SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith("YOUR_")
+            ) {
+                db = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
+                isCloudReady = true;
+            }
+        } catch (e) {
+            console.error("Supabase init error:", e);
+            isCloudReady = false;
         }
-        renderItems();
+        document.getElementById('offlineNotice').style.display = isCloudReady ? 'none' : 'block';
     }
 
     function openModal() {
-        document.getElementById('publisher').value = localStorage.getItem('lastPublisher') || '';
-        document.getElementById('contact').value = localStorage.getItem('lastContact') || '';
+        try {
+            document.getElementById('publisher').value = localStorage.getItem('lastPublisher') || '';
+            document.getElementById('contact').value = localStorage.getItem('lastContact') || '';
+        } catch (e) {}
         document.getElementById('itemModal').classList.add('active');
     }
 
@@ -482,10 +484,18 @@
         return `https://wa.me/${cleaned}?text=${msg}`;
     }
 
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     function renderItems() {
         const grid = document.getElementById('itemsGrid');
         const banner = document.getElementById('profileBanner');
-        const search = document.getElementById('searchInput').value.toLowerCase();
+        const search = (document.getElementById('searchInput').value || '').toLowerCase();
         const cat = document.getElementById('categoryFilter').value;
         const area = document.getElementById('areaFilter').value;
 
@@ -507,49 +517,32 @@
         }
 
         if (!filtered.length) {
-            grid.innerHTML = `<div class="empty-state">لا توجد أغراض منشورة حالياً في طرطوس.</div>`;
+            grid.innerHTML = `<div class="empty-state">لا توجد أغراض منشورة حالياً في طرطوس. اضغط على «+ أضف غرضاً مجاناً» لبدء النشر.</div>`;
             return;
         }
 
         grid.innerHTML = filtered.map(item => `
             <div class="card">
                 <span class="badge ${item.taken ? 'taken' : ''}">${item.taken ? 'تم التسليم' : 'متاح مجاناً'}</span>
-                ${item.image_url ? `<img src="${item.image_url}" alt="${item.title}">` : ''}
+                ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}">` : ''}
                 <div class="card-body">
                     <div class="card-tags">
-                        <span class="tag">${item.category}</span>
-                        <span class="tag">${item.condition}</span>
+                        <span class="tag">${escapeHtml(item.category)}</span>
+                        <span class="tag">${escapeHtml(item.condition)}</span>
                     </div>
-                    <h3 class="card-title">${item.title}</h3>
-                    <p class="card-desc">${item.description}</p>
+                    <h3 class="card-title">${escapeHtml(item.title)}</h3>
+                    <p class="card-desc">${escapeHtml(item.description)}</p>
                     <div class="card-meta">
                         <div>👤 <strong>الناشر:</strong>
-                            <button class="publisher-link" onclick="openPublisherProfile('${String(item.publisher).replace(/'/g, "\\'")}')">
-                                ${item.publisher}
+                            <button type="button" class="publisher-link" onclick="openPublisherProfile('${String(item.publisher || '').replace(/'/g, "\\'")}')">
+                                ${escapeHtml(item.publisher)}
                             </button>
                         </div>
-                        <div>📍 <strong>الموقع:</strong> ${item.area}${item.street ? ' - ' + item.street : ''}</div>
-                        <div>📞 <strong>التواصل:</strong> ${item.contact}</div>
+                        <div>📍 <strong>الموقع:</strong> ${escapeHtml(item.area)}${item.street ? ' - ' + escapeHtml(item.street) : ''}</div>
+                        <div>📞 <strong>التواصل:</strong> ${escapeHtml(item.contact)}</div>
                     </div>
                     <div class="card-actions">
-                        <a class="btn btn-wa btn-sm" href="${makeWhatsAppLink(item.contact, item.title)}" target="_blank">واتساب</a>
-                        <a class="btn btn-primary btn-sm" href="tel:${item.contact}">اتصال</a>
-                        <button class="btn btn-outline btn-sm" onclick="toggleStatus('${item.id}')">${item.taken ? 'متاح مجدداً' : 'تم التسليم'}</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteItem('${item.id}')">حذف</button>
-                    </div>
-                </div>
-            </div>
-        `).join('');
-    }
-
-    async function uploadImageIfNeeded(file) {
-        if (!file) return null;
-        if (!isCloudReady) {
-            return await new Promise(resolve => {
-                const reader = new FileReader();
-                reader.onload = ev => resolve(ev.target.result);
-                reader.readAsDataURL(file);
-            });
-        }
-        const path = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
-        const { error } = await db.sto
+                        <a class="btn btn-wa btn-sm" href="${makeWhatsAppLink(item.contact, item.title)}" target="_blank" rel="noopener">واتساب</a>
+                        <a class="btn btn-primary btn-sm" href="tel:${escapeHtml(item.contact)}">اتصال</a>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="toggleStatus('${item.id}')">${item.taken ? 'متاح مجدداً' : 'تم التسليم'}</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="dele
