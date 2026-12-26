@@ -327,10 +327,10 @@
 
     <header>
         <div class="header-inner">
-            <button type="button" class="logo" id="logoBtn">خذها مجاناً <span>| طرطوس</span></button>
+            <button type="button" class="logo" id="logoBtn" onclick="window.tfShowAll && window.tfShowAll()">خذها مجاناً <span>| طرطوس</span></button>
             <div class="header-actions">
                 <span class="status-pill" id="syncStatus">جاري الفحص...</span>
-                <button type="button" class="btn" id="openAddBtn">+ أضف غرضاً مجاناً</button>
+                <button type="button" class="btn" id="openAddBtn" onclick="window.tfOpenModal && window.tfOpenModal()">+ أضف غرضاً مجاناً</button>
             </div>
         </div>
     </header>
@@ -341,7 +341,7 @@
                 <h2 id="profileName"></h2>
                 <p id="profileStats"></p>
             </div>
-            <button type="button" class="btn btn-outline" id="backAllBtn">← العودة لكل الأغراض</button>
+            <button type="button" class="btn btn-outline" id="backAllBtn" onclick="window.tfShowAll && window.tfShowAll()">← العودة لكل الأغراض</button>
         </section>
 
         <section class="filters" aria-label="فلاتر البحث">
@@ -449,7 +449,7 @@
                     <input type="password" id="secretPin" required placeholder="مثال: 1234">
                 </div>
                 <div style="display:flex; gap:0.7rem; justify-content:flex-end; margin-top:1rem;">
-                    <button type="button" class="btn btn-outline" id="cancelModalBtn">إلغاء</button>
+                    <button type="button" class="btn btn-outline" id="cancelModalBtn" onclick="window.tfCloseModal && window.tfCloseModal()">إلغاء</button>
                     <button type="submit" class="btn btn-primary" id="submitBtn">نشر الآن</button>
                 </div>
             </form>
@@ -457,113 +457,401 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://fymqfrqhehqtjgsfnnvc.supabase.co";
-        const SUPABASE_ANON_KEY = "sb_publishable_nLH7ANYqJtQ_FkrLVOb8Tg_ZF-7mq9C";
-        const STORAGE_KEY = "tartusFreeItems_v1";
-        const BUCKET_NAME = "item-images";
+        (function () {
+            const SUPABASE_URL = "https://fymqfrqhehqtjgsfnnvc.supabase.co";
+            const SUPABASE_ANON_KEY = "sb_publishable_nLH7ANYqJtQ_FkrLVOb8Tg_ZF-7mq9C";
+            const STORAGE_KEY = "tartusFreeItems_v1";
+            const BUCKET_NAME = "item-images";
 
-        const cleanUrl = String(SUPABASE_URL || "").trim().replace(/\/+$/, "");
-        const cleanKey = String(SUPABASE_ANON_KEY || "").trim();
-        const hasCloudConfig = cleanUrl.startsWith("https://") && cleanKey.length > 10;
+            const cleanUrl = String(SUPABASE_URL || "").trim().replace(/\/+$/, "");
+            const cleanKey = String(SUPABASE_ANON_KEY || "").trim();
+            const hasCloudConfig = cleanUrl.startsWith("https://") && cleanKey.length > 10;
 
-        let items = [];
-        let selectedPublisher = null;
-        let cloudConnected = false;
+            let items = [];
+            let selectedPublisher = null;
+            let cloudConnected = false;
 
-        function escapeHtml(str) {
-            return String(str || "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
-        }
-
-        function readLocalStorage(key) {
-            try { return localStorage.getItem(key) || ""; } catch (_) { return ""; }
-        }
-
-        function writeLocalStorage(key, value) {
-            try { localStorage.setItem(key, value); } catch (_) {}
-        }
-
-        function setSyncUI(live, message) {
-            cloudConnected = live;
-            const pill = document.getElementById("syncStatus");
-            const notice = document.getElementById("offlineNotice");
-            if (pill) {
-                pill.textContent = live ? "مزامنة مباشرة" : "وضع محلي";
-                pill.classList.toggle("live", live);
+            function escapeHtml(str) {
+                return String(str || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
             }
-            if (notice) {
-                if (live) {
-                    notice.style.display = "none";
+
+            function readLocalStorage(key) {
+                try { return localStorage.getItem(key) || ""; } catch (_) { return ""; }
+            }
+
+            function writeLocalStorage(key, value) {
+                try { localStorage.setItem(key, value); } catch (_) {}
+            }
+
+            function setSyncUI(live, message) {
+                cloudConnected = live;
+                const pill = document.getElementById("syncStatus");
+                const notice = document.getElementById("offlineNotice");
+                if (pill) {
+                    pill.textContent = live ? "مزامنة مباشرة" : "وضع محلي";
+                    pill.classList.toggle("live", live);
+                }
+                if (notice) {
+                    if (live) {
+                        notice.style.display = "none";
+                    } else {
+                        notice.style.display = "block";
+                        notice.textContent = message || "وضع المعاينة المحلي نشط حالياً.";
+                    }
+                }
+            }
+
+            function openModal() {
+                const modal = document.getElementById("itemModal");
+                if (!modal) return;
+                const pubEl = document.getElementById("publisher");
+                const conEl = document.getElementById("contact");
+                if (pubEl && !pubEl.value) pubEl.value = readLocalStorage("lastPublisher");
+                if (conEl && !conEl.value) conEl.value = readLocalStorage("lastContact");
+                modal.classList.add("active");
+            }
+
+            function closeModal() {
+                const modal = document.getElementById("itemModal");
+                const form = document.getElementById("itemForm");
+                if (modal) modal.classList.remove("active");
+                if (form) form.reset();
+            }
+
+            function showAllItems() {
+                selectedPublisher = null;
+                renderItems();
+            }
+
+            window.tfOpenModal = openModal;
+            window.tfCloseModal = closeModal;
+            window.tfShowAll = showAllItems;
+
+            function makeWhatsAppLink(phone, title) {
+                let cleaned = String(phone || "").replace(/\D/g, "");
+                if (cleaned.startsWith("09")) cleaned = "963" + cleaned.slice(1);
+                const msg = encodeURIComponent(`مرحباً، بخصوص الغرض المجاني: "${title}" على خذها مجاناً - طرطوس.`);
+                return `https://wa.me/${cleaned}?text=${msg}`;
+            }
+
+            function makeTelHref(phone) {
+                return `tel:${String(phone || "").replace(/[^\d+]/g, "")}`;
+            }
+
+            async function sbRequest(path, options = {}) {
+                const res = await fetch(`${cleanUrl}/rest/v1/${path}`, {
+                    ...options,
+                    headers: {
+                        apikey: cleanKey,
+                        Authorization: `Bearer ${cleanKey}`,
+                        "Content-Type": "application/json",
+                        Prefer: "return=representation",
+                        ...(options.headers || {})
+                    }
+                });
+                if (!res.ok) {
+                    const errText = await res.text();
+                    throw new Error(errText || `HTTP ${res.status}`);
+                }
+                return res.status === 204 ? null : res.json();
+            }
+
+            async function loadItems() {
+                if (hasCloudConfig) {
+                    try {
+                        const data = await sbRequest("items?select=*&order=created_at.desc");
+                        if (Array.isArray(data)) {
+                            items = data;
+                            setSyncUI(true);
+                            renderItems();
+                            return;
+                        }
+                    } catch (err) {
+                        const detail = err && err.message ? err.message : "تعذر الاتصال";
+                        setSyncUI(false, `تعذر الاتصال بقاعدة Supabase (${detail}).`);
+                    }
                 } else {
-                    notice.style.display = "block";
-                    notice.textContent = message || "وضع المعاينة المحلي نشط حالياً.";
+                    setSyncUI(false, "إعدادات Supabase غير مكتملة؛ يتم عرض النسخة المحلية.");
                 }
-            }
-        }
 
-        function openModal() {
-            const modal = document.getElementById("itemModal");
-            if (!modal) return;
-            const pubEl = document.getElementById("publisher");
-            const conEl = document.getElementById("contact");
-            if (pubEl && !pubEl.value) pubEl.value = readLocalStorage("lastPublisher");
-            if (conEl && !conEl.value) conEl.value = readLocalStorage("lastContact");
-            modal.classList.add("active");
-        }
-
-        function closeModal() {
-            const modal = document.getElementById("itemModal");
-            const form = document.getElementById("itemForm");
-            if (modal) modal.classList.remove("active");
-            if (form) form.reset();
-        }
-
-        function showAllItems() {
-            selectedPublisher = null;
-            renderItems();
-        }
-
-        function makeWhatsAppLink(phone, title) {
-            let cleaned = String(phone || "").replace(/\D/g, "");
-            if (cleaned.startsWith("09")) cleaned = "963" + cleaned.slice(1);
-            const msg = encodeURIComponent(`مرحباً، بخصوص الغرض المجاني: "${title}" على خذها مجاناً - طرطوس.`);
-            return `https://wa.me/${cleaned}?text=${msg}`;
-        }
-
-        function makeTelHref(phone) {
-            return `tel:${String(phone || "").replace(/[^\d+]/g, "")}`;
-        }
-
-        async function sbRequest(path, options = {}) {
-            const res = await fetch(`${cleanUrl}/rest/v1/${path}`, {
-                ...options,
-                headers: {
-                    apikey: cleanKey,
-                    Authorization: `Bearer ${cleanKey}`,
-                    "Content-Type": "application/json",
-                    Prefer: "return=representation",
-                    ...(options.headers || {})
-                }
-            });
-            if (!res.ok) {
-                const errText = await res.text();
-                throw new Error(errText || `HTTP ${res.status}`);
-            }
-            return res.status === 204 ? null : res.json();
-        }
-
-        async function loadItems() {
-            if (hasCloudConfig) {
                 try {
-                    const data = await sbRequest("items?select=*&order=created_at.desc");
-                    if (Array.isArray(data)) {
-                        items = data;
-                        setSyncUI(true);
-                        renderItems();
+                    const raw = readLocalStorage(STORAGE_KEY);
+                    items = raw ? JSON.parse(raw) : [];
+                } catch (_) {
+                    items = [];
+                }
+                renderItems();
+            }
+
+            function renderItems() {
+                const grid = document.getElementById("itemsGrid");
+                const banner = document.getElementById("profileBanner");
+                if (!grid || !banner) return;
+
+                const search = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+                const cat = document.getElementById("categoryFilter").value;
+                const area = document.getElementById("areaFilter").value;
+
+                let filtered = items;
+                if (selectedPublisher) {
+                    filtered = items.filter((i) => i.publisher === selectedPublisher);
+                    const activeCount = filtered.filter((i) => !i.taken).length;
+                    document.getElementById("profileName").textContent = `صفحة الناشر: ${selectedPublisher}`;
+                    document.getElementById("profileStats").textContent = `إجمالي المنشورات: ${filtered.length} | المتاح حالياً: ${activeCount}`;
+                    banner.classList.add("active");
+                } else {
+                    banner.classList.remove("active");
+                    filtered = items.filter((item) => {
+                        const text = `${item.title || ""} ${item.description || ""} ${item.publisher || ""} ${item.street || ""}`.toLowerCase();
+                        return text.includes(search) &&
+                            (cat === "all" || item.category === cat) &&
+                            (area === "all" || item.area === area);
+                    });
+                }
+
+                if (!filtered.length) {
+                    grid.innerHTML = `<div class="empty-state">لا توجد أغراض منشورة حالياً في طرطوس. اضغط على «+ أضف غرضاً مجاناً» لبدء النشر.</div>`;
+                    return;
+                }
+
+                grid.innerHTML = filtered.map((item) => {
+                    const id = escapeHtml(item.id);
+                    const imgHtml = item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" loading="lazy">` : "";
+                    const streetHtml = item.street ? ` - ${escapeHtml(item.street)}` : "";
+                    return `
+                        <article class="card" data-id="${id}">
+                            <span class="badge ${item.taken ? "taken" : ""}">${item.taken ? "تم التسليم" : "متاح مجاناً"}</span>
+                            ${imgHtml}
+                            <div class="card-body">
+                                <div class="card-tags">
+                                    <span class="tag">${escapeHtml(item.category)}</span>
+                                    <span class="tag">${escapeHtml(item.condition)}</span>
+                                </div>
+                                <h3 class="card-title">${escapeHtml(item.title)}</h3>
+                                <p class="card-desc">${escapeHtml(item.description)}</p>
+                                <div class="card-meta">
+                                    <div>الناشر: <button type="button" class="publisher-link" data-action="profile" data-publisher="${escapeHtml(item.publisher)}">${escapeHtml(item.publisher)}</button></div>
+                                    <div>الموقع: ${escapeHtml(item.area)}${streetHtml}</div>
+                                    <div>التواصل: ${escapeHtml(item.contact)}</div>
+                                </div>
+                                <div class="card-actions">
+                                    <a class="btn btn-wa btn-sm" href="${makeWhatsAppLink(item.contact, item.title)}" target="_blank" rel="noopener noreferrer">واتساب</a>
+                                    <a class="btn btn-primary btn-sm" href="${makeTelHref(item.contact)}">اتصال</a>
+                                    <button type="button" class="btn btn-outline btn-sm" data-action="toggle" data-id="${id}">${item.taken ? "متاح مجدداً" : "تم التسليم"}</button>
+                                    <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${id}">حذف</button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+            }
+
+            async function compressImage(file, maxSide = 1280, quality = 0.8) {
+                return await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    const url = URL.createObjectURL(file);
+                    img.onload = () => {
+                        URL.revokeObjectURL(url);
+                        let { width, height } = img;
+                        if (width > maxSide || height > maxSide) {
+                            if (width > height) {
+                                height = Math.round((height * maxSide) / width);
+                                width = maxSide;
+                            } else {
+                                width = Math.round((width * maxSide) / height);
+                                height = maxSide;
+                            }
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+                        canvas.toBlob((blob) => {
+                            if (blob) resolve(blob);
+                            else reject(new Error("تعذر ضغط الصورة"));
+                        }, "image/jpeg", quality);
+                    };
+                    img.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        reject(new Error("تعذر قراءة الصورة"));
+                    };
+                    img.src = url;
+                });
+            }
+
+            async function uploadImageIfNeeded(file) {
+                if (!file) return null;
+                let uploadBlob = file;
+                let ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+                try {
+                    uploadBlob = await compressImage(file);
+                    ext = "jpg";
+                } catch (_) {}
+
+                if (!cloudConnected) {
+                    return await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => resolve(ev.target.result);
+                        reader.onerror = () => resolve(null);
+                        reader.readAsDataURL(uploadBlob);
+                    });
+                }
+
+                const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                const res = await fetch(`${cleanUrl}/storage/v1/object/${BUCKET_NAME}/${encodeURIComponent(path)}`, {
+                    method: "POST",
+                    headers: {
+                        apikey: cleanKey,
+                        Authorization: `Bearer ${cleanKey}`,
+                        "Content-Type": uploadBlob.type || "image/jpeg",
+                        "x-upsert": "true"
+                    },
+                    body: uploadBlob
+                });
+                if (!res.ok) {
+                    const errText = await res.text();
+                    throw new Error("فشل رفع الصورة: " + (errText || `HTTP ${res.status}`));
+                }
+                return `${cleanUrl}/storage/v1/object/public/${BUCKET_NAME}/${encodeURIComponent(path)}`;
+            }
+
+            async function handleToggleStatus(id) {
+                const current = items.find((i) => String(i.id) === String(id));
+                if (!current) return;
+                const entered = prompt("أدخل كلمة السر الخاصة بهذا الغرض لتغيير حالته:");
+                if (entered === null) return;
+                if (entered.trim() !== String(current.secret_pin || "")) {
+                    alert("كلمة السر غير صحيحة!");
+                    return;
+                }
+                const nextTaken = !current.taken;
+                if (cloudConnected) {
+                    try {
+                        await sbRequest(`items?id=eq.${encodeURIComponent(id)}`, {
+                            method: "PATCH",
+                            body: JSON.stringify({ taken: nextTaken })
+                        });
+                        await loadItems();
+                        return;
+                    } catch (err) {
+                        alert("تعذر تحديث الحالة: " + err.message);
                         return;
                     }
-                } catch
+                }
+                items = items.map((i) => (String(i.id) === String(id) ? { ...i, taken: nextTaken } : i));
+                writeLocalStorage(STORAGE_KEY, JSON.stringify(items));
+                renderItems();
+            }
+
+            async function handleDeleteItem(id) {
+                const current = items.find((i) => String(i.id) === String(id));
+                if (!current) return;
+                const entered = prompt("أدخل كلمة السر الخاصة بهذا الغرض لحذفه:");
+                if (entered === null) return;
+                if (entered.trim() !== String(current.secret_pin || "")) {
+                    alert("كلمة السر غير صحيحة!");
+                    return;
+                }
+                if (cloudConnected) {
+                    try {
+                        await sbRequest(`items?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+                        await loadItems();
+                        return;
+                    } catch (err) {
+                        alert("تعذر الحذف: " + err.message);
+                        return;
+                    }
+                }
+                items = items.filter((i) => String(i.id) !== String(id));
+                writeLocalStorage(STORAGE_KEY, JSON.stringify(items));
+                renderItems();
+            }
+
+            function bindEvents() {
+                document.getElementById("itemModal")?.addEventListener("click", (e) => {
+                    if (e.target === e.currentTarget) closeModal();
+                });
+                document.getElementById("searchInput")?.addEventListener("input", renderItems);
+                document.getElementById("categoryFilter")?.addEventListener("change", renderItems);
+                document.getElementById("areaFilter")?.addEventListener("change", renderItems);
+
+                document.getElementById("itemsGrid")?.addEventListener("click", (e) => {
+                    const btn = e.target.closest("button[data-action]");
+                    if (!btn) return;
+                    const action = btn.getAttribute("data-action");
+                    if (action === "profile") {
+                        selectedPublisher = btn.getAttribute("data-publisher") || null;
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        renderItems();
+                    } else if (action === "toggle") {
+                        handleToggleStatus(btn.getAttribute("data-id"));
+                    } else if (action === "delete") {
+                        handleDeleteItem(btn.getAttribute("data-id"));
+                    }
+                });
+
+                document.getElementById("itemForm")?.addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const submitBtn = document.getElementById("submitBtn");
+                    if (submitBtn) submitBtn.disabled = true;
+                    try {
+                        const publisher = document.getElementById("publisher").value.trim();
+                        const contact = document.getElementById("contact").value.trim();
+                        writeLocalStorage("lastPublisher", publisher);
+                        writeLocalStorage("lastContact", contact);
+
+                        const file = document.getElementById("imageInput").files[0];
+                        const imageUrl = await uploadImageIfNeeded(file);
+
+                        const payload = {
+                            publisher,
+                            contact,
+                            title: document.getElementById("title").value.trim(),
+                            category: document.getElementById("category").value,
+                            condition: document.getElementById("condition").value,
+                            area: document.getElementById("area").value,
+                            street: document.getElementById("street").value.trim(),
+                            description: document.getElementById("description").value.trim(),
+                            image_url: imageUrl,
+                            secret_pin: document.getElementById("secretPin").value.trim(),
+                            taken: false
+                        };
+
+                        if (cloudConnected) {
+                            await sbRequest("items", { method: "POST", body: JSON.stringify([payload]) });
+                            await loadItems();
+                        } else {
+                            payload.id = String(Date.now());
+                            items.unshift(payload);
+                            writeLocalStorage(STORAGE_KEY, JSON.stringify(items));
+                            renderItems();
+                        }
+                        selectedPublisher = null;
+                        closeModal();
+                    } catch (err) {
+                        alert("تعذر النشر: " + (err && err.message ? err.message : err));
+                    } finally {
+                        if (submitBtn) submitBtn.disabled = false;
+                    }
+                });
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", () => {
+                    bindEvents();
+                    loadItems();
+                });
+            } else {
+                bindEvents();
+                loadItems();
+            }
+        })();
+    </script>
+</body>
+</html>
